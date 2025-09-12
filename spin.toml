@@ -1,0 +1,63 @@
+spin_manifest_version = 2
+
+[application]
+name = "streaming-cat-validator"
+version = "0.1.0"
+authors = ["Karthik Ganeshram <karthik.ganeshram@fermyon.com>"]
+description = ""
+
+[[trigger.http]]
+route = "/..."
+component = "frontend"
+
+[component.frontend]
+source = { url = "https://github.com/fermyon/spin-fileserver/releases/download/v0.3.0/spin_static_fs.wasm", digest = "sha256:ef88708817e107bf49985c7cefe4dd1f199bf26f6727819183d5c996baa3d148" }
+files = [{ source = "frontend", destination = "/" }]
+
+[[trigger.http]]
+route = "/api/..."
+component = "api"
+
+[component.api]
+source = "api/dist/api.wasm"
+allowed_outbound_hosts = ["https://cat-validator.spin.internal"]
+
+[component.api.build]
+command = "npm install && npm run build"
+workdir = "api"
+
+[[trigger.http]]
+route = { private = true }
+component = "cat-validator"
+
+[component.cat-validator]
+source = "cat-validator/target/wasm32-wasip1/release/cat_validator.wasm"
+allowed_outbound_hosts = []
+key_value_stores = ["default"]
+
+[component.cat-validator.build]
+command = "cargo build --target wasm32-wasip1 --release"
+workdir = "cat-validator"
+
+[[trigger.http]]
+route = "/media/..."
+component = "media-api"
+
+[component.media-api]
+source = "media-api/dist/media-api.wasm"
+allowed_outbound_hosts = [
+    "https://media-fileserver.spin.internal",
+    "https://cat-validator.spin.internal",
+]
+
+[component.media-api.build]
+command = "npm install && npm run build"
+workdir = "media-api"
+
+[[trigger.http]]
+route = { private = true }
+component = "media-fileserver"
+
+[component.media-fileserver]
+source = { url = "https://github.com/fermyon/spin-fileserver/releases/download/v0.3.0/spin_static_fs.wasm", digest = "sha256:ef88708817e107bf49985c7cefe4dd1f199bf26f6727819183d5c996baa3d148" }
+files = [{ source = "media", destination = "/media" }]
